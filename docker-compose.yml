@@ -1,0 +1,14 @@
+services:
+  boardgame:
+    build: .
+    image: boardgame-server
+    container_name: boardgame
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8096}:3000"
+    volumes:
+      - boardgame-data:/data
+
+volumes:
+  boardgame-data:

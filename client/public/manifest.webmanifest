@@ -1,0 +1,9 @@
+{
+  "name": "보드게임 파티",
+  "short_name": "보드게임",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1a14",
+  "theme_color": "#14532d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

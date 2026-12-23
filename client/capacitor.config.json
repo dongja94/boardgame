@@ -1,0 +1,9 @@
+{
+  "appId": "com.boardgameparty.app",
+  "appName": "보드게임 파티",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+server/data/
+*.log
+.env
+client/android/app/build/
+client/android/.gradle/
