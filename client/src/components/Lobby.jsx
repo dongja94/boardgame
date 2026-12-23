@@ -1,8 +1,19 @@
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import { emitAck, inviteUrl } from '../lib/api.js';
 import { toast } from './Toast.jsx';
 
 export async function shareInvite(room) {
   const url = inviteUrl(room.id);
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Share.share({ title: room.name, text: `${room.gameName} 같이 해요!`, url, dialogTitle: '초대 링크 보내기' });
+      return;
+    } catch {
+      /* 취소 */
+      return;
+    }
+  }
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
     try {
       await navigator.share({ title: room.name, text: `${room.gameName} 같이 해요!`, url });

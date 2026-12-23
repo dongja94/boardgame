@@ -5,3 +5,4 @@ server/data/
 .env
 client/android/app/build/
 client/android/.gradle/
+*.apk

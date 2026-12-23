@@ -370,3 +370,23 @@ input:focus, select:focus { border-color: var(--primary); }
   .pcard { --w: 42px; }
   .raise-box { flex-wrap: wrap; justify-content: center; }
 }
+
+/* ── 안전 영역 (안드로이드 앱 edge-to-edge, 노치 화면): 브라우저에서는 0 ── */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+html { background: var(--bg2); }
+#root { padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+.topbar { top: var(--sat); }
+.toaster { top: calc(14px + var(--sat)); }
+.modal-backdrop { padding: calc(16px + var(--sat)) 16px calc(16px + var(--sab)); }
+@media (max-width: 860px) {
+  .room-side { padding-top: var(--sat); padding-bottom: var(--sab); }
+}
+/* 스크롤해도 상태바 뒤로 내용이 비치지 않도록 덮개 */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: var(--bg2); z-index: 300; pointer-events: none; }
+.join-code input { min-width: 0; }
+.guest-name { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }

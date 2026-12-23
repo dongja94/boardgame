@@ -4,7 +4,11 @@ import { useAuth } from '../lib/context.jsx';
 import AuthModal from './AuthModal.jsx';
 
 export default function TopBar() {
-  const { user, guestName, logout } = useAuth();
+  const { user, guestName, setGuestName, logout } = useAuth();
+  const renameGuest = () => {
+    const n = prompt('게임에서 사용할 이름', guestName);
+    if (n && n.trim()) setGuestName(n);
+  };
   const [auth, setAuth] = useState(null);
   return (
     <header className="topbar">
@@ -21,7 +25,11 @@ export default function TopBar() {
           </>
         ) : (
           <>
-            {guestName && <span className="who muted">게스트: {guestName}</span>}
+            {guestName && (
+              <button className="btn ghost sm guest-name" onClick={renameGuest} title="이름 바꾸기">
+                {guestName} ✎
+              </button>
+            )}
             <button className="btn ghost sm" onClick={() => setAuth('login')}>
               로그인
             </button>
