@@ -5,14 +5,25 @@ import Modal from '../components/Modal.jsx';
 import RulesModal from '../components/RulesModal.jsx';
 import AuthModal from '../components/AuthModal.jsx';
 import { useAuth, useGames } from '../lib/context.jsx';
+import { BOARDS } from '../games/GameView.jsx';
 import { api, getClientId } from '../lib/api.js';
 
+const CATEGORIES = [
+  ['all', '전체'],
+  ['board', '♟️ 보드·전략'],
+  ['card', '🃏 카드·타일'],
+  ['party', '🎉 파티'],
+];
+
 export default function Home() {
-  const { games, error } = useGames();
+  const { games: allGames, error } = useGames();
+  // 이 클라이언트(특히 설치된 앱)가 화면을 가진 게임만 보여준다
+  const games = allGames?.filter((g) => BOARDS[g.id]);
   const { user, stats } = useAuth();
   const [selected, setSelected] = useState(null);
   const [rules, setRules] = useState(null);
   const [code, setCode] = useState('');
+  const [cat, setCat] = useState('all');
   const navigate = useNavigate();
 
   function joinByCode(e) {
@@ -42,10 +53,22 @@ export default function Home() {
         </section>
 
         <h2 className="section-title">게임 선택</h2>
+        <div className="cat-tabs" role="tablist">
+          {CATEGORIES.map(([id, label]) => {
+            const n = id === 'all' ? games?.length : games?.filter((g) => g.category === id).length;
+            if (id !== 'all' && !n) return null;
+            return (
+              <button key={id} role="tab" aria-selected={cat === id} className={`cat-tab${cat === id ? ' on' : ''}`} onClick={() => setCat(id)}>
+                {label}
+                {n ? <span className="cat-n">{n}</span> : null}
+              </button>
+            );
+          })}
+        </div>
         {error && <div className="form-error">게임 목록을 불러오지 못했습니다: {error}</div>}
         {!games && !error && <div className="muted">불러오는 중…</div>}
         <div className="game-grid">
-          {games?.map((g) => {
+          {games?.filter((g) => cat === 'all' || g.category === cat).map((g) => {
             const st = user && statOf(g.id);
             return (
               <div key={g.id} className="game-card">

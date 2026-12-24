@@ -10,6 +10,18 @@ const tile = (color, n, copy = 0) => TILES.find((t) => t.color === color && t.n 
 const JOKER = 104;
 const c = (suit, rank) => ({ id: `${suit}${rank}`, suit, rank });
 
+/** 지정 타일을 그 플레이어 랙으로 주고, 다른 랙·더미에 같은 타일이 있으면 남는 타일로 바꿔 중복을 없앤다 */
+function giveRack(s, idx, ids) {
+  const taken = new Set(ids);
+  const spare = [...s.pool.filter((id) => !taken.has(id)), ...s.players[idx].rack.filter((id) => !taken.has(id))];
+  s.players.forEach((p, i) => {
+    if (i !== idx) p.rack = p.rack.map((id) => (taken.has(id) ? spare.pop() : id));
+  });
+  const used = new Set(s.players.flatMap((p, i) => (i === idx ? [] : p.rack)));
+  s.pool = s.pool.filter((id) => !taken.has(id) && !used.has(id));
+  s.players[idx].rack = [...ids];
+}
+
 test('rummy: 묶음/줄 판정과 조커', () => {
   assert.equal(analyzeGroup([tile('red', 5), tile('blue', 5), tile('black', 5)]).valid, true);
   assert.equal(analyzeGroup([tile('red', 5), tile('red', 5, 1), tile('black', 5)]).valid, false);
@@ -24,7 +36,7 @@ test('rummy: 묶음/줄 판정과 조커', () => {
 test('rummy: 첫 등록 30점 규칙과 진행', () => {
   const g = getGame('rummy');
   const s = g.setup(players(2), { initial: 30 });
-  s.players[0].rack = [tile('red', 10), tile('blue', 10), tile('black', 10), tile('red', 1), tile('red', 2), tile('red', 3)];
+  giveRack(s, 0, [tile('red', 10), tile('blue', 10), tile('black', 10), tile('red', 1), tile('red', 2), tile('red', 3)]);
   assert.ok(g.action(s, 'p1', { type: 'draw' }).error);
   assert.equal(g.action(s, 'p0', { type: 'update', board: [[tile('red', 1), tile('red', 2), tile('red', 3)]] }).error, undefined);
   assert.match(g.action(s, 'p0', { type: 'end' }).error, /30점/);

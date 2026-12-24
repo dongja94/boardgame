@@ -44,14 +44,41 @@ function drawCards(s, p, n) {
   return got;
 }
 
+const isAway = (s, id) => !!s.away?.includes(id);
+
+/** 이탈자가 차례에 걸렸을 때: 쌓인 공격이 있으면 대신 받고(먹고) 넘어간다. 게임이 끝나면 true */
+function awayPenalty(s, p) {
+  if (s.attack <= 0) return false;
+  const got = drawCards(s, p, s.attack);
+  addLog(s, `💤 ${p.name}님 자리 비움 — 공격 ${got}장을 받고 차례를 건너뜁니다`);
+  s.attack = 0;
+  s.attackPower = 0;
+  checkBankrupt(s, p);
+  return !!s.over;
+}
+
+/** 진행 방향으로 steps 명(탈락자·이탈자 제외)만큼 넘긴다. 모두 이탈이면 제자리. */
 function advance(s, steps = 1) {
   const n = s.players.length;
   for (let k = 0; k < steps; k++) {
     let i = s.turn;
+    let found = false;
+    const skipped = [];
     for (let guard = 0; guard < n; guard++) {
       i = (((i + s.dir) % n) + n) % n;
-      if (!s.players[i].out) break;
+      const q = s.players[i];
+      if (q.out) continue;
+      if (isAway(s, q.id)) {
+        if (s.attack > 0) {
+          if (awayPenalty(s, q)) return;
+        } else skipped.push(q.name);
+        continue;
+      }
+      found = true;
+      break;
     }
+    if (skipped.length) addLog(s, `💤 ${skipped.join(', ')}님 자리 비움 — 차례를 건너뜁니다`);
+    if (!found) return; // 모두 이탈: 멈춤 (누군가 복귀하면 계속)
     s.turn = i;
   }
 }
@@ -86,6 +113,7 @@ export default {
   id: 'onecard',
   name: '원카드',
   emoji: '🃏',
+  category: 'card',
   description: '같은 무늬나 숫자를 내며 공격·방어 카드로 상대를 괴롭히고 먼저 손패를 비우는 게임',
   rules: [
     '맨 위 카드와 무늬 또는 숫자가 같은 카드를 한 장 냅니다. 낼 수 없으면 카드를 1장 받습니다.',
@@ -95,6 +123,7 @@ export default {
     '카드가 1장 남으면 [원카드!]를 먼저 누르세요. 다른 사람이 먼저 누르면 1장을 받습니다.',
     `손패가 ${BANKRUPT}장 이상이 되면 파산(탈락). 가장 먼저 손패를 모두 내면 승리!`,
   ],
+  awaySupport: true,
   minPlayers: 2,
   maxPlayers: 6,
   defaultMaxPlayers: 4,
@@ -116,6 +145,7 @@ export default {
       attack: 0,
       attackPower: 0,
       pendingOne: null,
+      away: [],
       over: null,
       log: [],
     };
@@ -123,6 +153,33 @@ export default {
 
   action(s, pid, a) {
     if (s.over) return { error: '게임이 끝났습니다' };
+    if (pid === null && a?.type === 'away') {
+      const q = s.players.find((x) => x.id === a.pid);
+      if (!q) return { error: '참가자가 아닙니다' };
+      s.away ||= [];
+      const away = !!a.away;
+      if (isAway(s, q.id) === away) return {};
+      if (away) {
+        s.away.push(q.id);
+        if (s.players[s.turn].id === q.id && !q.out) {
+          // 내 차례에 이탈: 공격이 쌓여 있으면 받고, 아니면 드로우 없이 넘긴다
+          if (s.attack > 0) {
+            if (awayPenalty(s, q)) return {};
+          } else addLog(s, `💤 ${q.name}님 자리 비움 — 차례를 건너뜁니다`);
+          advance(s);
+        } else addLog(s, `💤 ${q.name}님 자리 비움`);
+      } else {
+        s.away = s.away.filter((id) => id !== q.id);
+        addLog(s, `🙋 ${q.name}님 복귀`);
+        const cur = s.players[s.turn];
+        // 모두 이탈해 멈춰 있었다면 (현재 차례가 이탈자/탈락자) 다시 진행
+        if (cur.out || isAway(s, cur.id)) {
+          if (!cur.out && s.attack > 0 && awayPenalty(s, cur)) return {};
+          advance(s);
+        }
+      }
+      return {};
+    }
     const me = s.players.find((p) => p.id === pid);
     if (!me) return { error: '참가자가 아닙니다' };
 
@@ -217,6 +274,7 @@ export default {
       dir: s.dir,
       attack: s.attack,
       pendingOne: s.pendingOne,
+      away: s.away || [],
       over: s.over,
       log: s.log,
     };

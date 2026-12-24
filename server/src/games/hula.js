@@ -80,17 +80,44 @@ function endByPoints(s) {
   };
 }
 
+const isAway = (s, id) => !!s.away?.includes(id);
+
+/** from 다음 자리부터 이탈하지 않은 첫 플레이어 index (없으면 -1) */
+function nextActive(s, from) {
+  const n = s.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (!isAway(s, s.players[i].id)) return i;
+  }
+  return -1;
+}
+
+/** 다음 차례로. 이탈자는 드로우/버리기 없이 건너뛴다. 모두 이탈이면 다음 자리에서 멈춤. */
+function passTurn(s) {
+  const n = s.players.length;
+  const i = nextActive(s, s.turn);
+  const skipped = [];
+  for (let k = 1; k < n; k++) {
+    const q = s.players[(s.turn + k) % n];
+    if (!isAway(s, q.id)) break;
+    skipped.push(q.name);
+  }
+  if (skipped.length && i >= 0 && i !== s.turn) addLog(s, `💤 ${skipped.join(', ')}님 자리 비움 — 차례를 건너뜁니다`);
+  s.turn = i >= 0 ? i : (s.turn + 1) % n;
+  s.phase = 'draw';
+}
+
 function endTurn(s, p) {
   if (p.meldedThisTurn) p.registeredBefore = true;
   p.meldedThisTurn = false;
-  s.turn = (s.turn + 1) % s.players.length;
-  s.phase = 'draw';
+  passTurn(s);
 }
 
 export default {
   id: 'hula',
   name: '훌라',
   emoji: '🎴',
+  category: 'card',
   description: '카드를 뽑고 버리며 같은 숫자·연속 숫자 조합을 등록해 손패를 비우는 한국식 러미 게임',
   rules: [
     '각자 7장을 받습니다. 차례가 되면 덱 또는 버린 카드 더미 맨 위에서 1장을 가져옵니다.',
@@ -101,6 +128,7 @@ export default {
     '손패를 모두 비우면 승리! 그 전까지 한 번도 등록하지 않고 한 번에 다 내려놓으면 "훌라"로 점수 2배.',
     '덱이 떨어지면 남은 카드 숫자 합(A=1, J=11, Q=12, K=13)이 가장 낮은 사람이 승리합니다.',
   ],
+  awaySupport: true,
   minPlayers: 2,
   maxPlayers: 5,
   defaultMaxPlayers: 4,
@@ -124,6 +152,8 @@ export default {
       turn: 0,
       phase: 'draw',
       lastDiscardBy: null,
+      drawnId: null,
+      away: [],
       over: null,
       log: [],
     };
@@ -131,10 +161,52 @@ export default {
 
   action(s, pid, a) {
     if (s.over) return { error: '게임이 끝났습니다' };
+    if (pid === null && a?.type === 'away') {
+      const q = s.players.find((x) => x.id === a.pid);
+      if (!q) return { error: '참가자가 아닙니다' };
+      s.away ||= [];
+      const away = !!a.away;
+      if (isAway(s, q.id) === away) return {};
+      if (away) {
+        s.away.push(q.id);
+        if (s.players[s.turn].id === q.id) {
+          if (s.phase === 'play') {
+            // 이미 카드를 가져온 뒤라면: 가져온 카드(없으면 가장 높은 카드)를 대신 버리고 차례를 마친다
+            let c = q.hand.find((x) => x.id === s.drawnId);
+            if (!c) c = q.hand.reduce((m, x) => (!m || cardValue(x) > cardValue(m) ? x : m), null);
+            if (c) {
+              removeFromHand(q, [c]);
+              s.discard.push(c);
+              s.lastDiscardBy = q.id;
+              addLog(s, `💤 ${q.name}님 자리 비움 — ${cardLabel(c)}을(를) 대신 버리고 차례를 넘깁니다`);
+              if (!q.hand.length) {
+                win(s, q);
+                return {};
+              }
+            } else addLog(s, `💤 ${q.name}님 자리 비움 — 차례를 건너뜁니다`);
+            if (q.meldedThisTurn) q.registeredBefore = true;
+            q.meldedThisTurn = false;
+            s.phase = 'draw';
+          } else addLog(s, `💤 ${q.name}님 자리 비움 — 차례를 건너뜁니다`);
+          const i = nextActive(s, s.turn);
+          if (i >= 0) s.turn = i;
+        } else addLog(s, `💤 ${q.name}님 자리 비움`);
+      } else {
+        s.away = s.away.filter((id) => id !== q.id);
+        addLog(s, `🙋 ${q.name}님 복귀`);
+        // 모두 이탈해 멈춰 있었다면 다시 진행 (멈춘 자리는 항상 'draw' 단계)
+        if (isAway(s, s.players[s.turn].id)) {
+          s.turn = nextActive(s, s.turn);
+          s.phase = 'draw';
+        }
+      }
+      return {};
+    }
     const me = s.players.find((p) => p.id === pid);
     if (!me) return { error: '참가자가 아닙니다' };
 
     if (a.type === 'thank') {
+      if (isAway(s, pid)) return { error: '자리 비움 중에는 땡큐를 할 수 없습니다' };
       if (s.phase !== 'draw' || !s.lastDiscardBy || s.lastDiscardBy === pid) return { error: '지금은 땡큐를 할 수 없습니다' };
       const discardTop = s.discard[s.discard.length - 1];
       const cards = takeFromHand(me, a.cardIds);
@@ -147,6 +219,7 @@ export default {
       s.turn = s.players.indexOf(me);
       s.phase = 'play';
       s.lastDiscardBy = null;
+      s.drawnId = null;
       me.meldedThisTurn = true;
       addLog(s, `🙏 땡큐! ${me.name}님이 ${cardLabel(discardTop)}을(를) 가져가 등록했습니다.`);
       if (!me.hand.length) win(s, me);
@@ -163,13 +236,16 @@ export default {
           if (!s.discard.length) return { error: '버린 카드가 없습니다' };
           const c = s.discard.pop();
           p.hand.push(c);
+          s.drawnId = c.id;
           addLog(s, `${p.name}님이 버린 카드 ${cardLabel(c)}을(를) 가져왔습니다.`);
         } else {
           if (!s.deck.length) {
             endByPoints(s);
             return {};
           }
-          p.hand.push(s.deck.pop());
+          const c = s.deck.pop();
+          p.hand.push(c);
+          s.drawnId = c.id;
           addLog(s, `${p.name}님이 덱에서 카드를 가져왔습니다.`);
         }
         s.phase = 'play';
@@ -233,8 +309,9 @@ export default {
       turn: s.turn,
       currentPlayerId: s.players[s.turn]?.id,
       phase: s.phase,
-      canThank: !!(me && s.phase === 'draw' && s.lastDiscardBy && s.lastDiscardBy !== pid && s.discard.length),
+      canThank: !!(me && !isAway(s, pid) && s.phase === 'draw' && s.lastDiscardBy && s.lastDiscardBy !== pid && s.discard.length),
       lastDiscardBy: s.lastDiscardBy,
+      away: s.away || [],
       over: s.over,
       log: s.log,
     };

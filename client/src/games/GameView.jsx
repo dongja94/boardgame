@@ -6,15 +6,49 @@ import FruitBellBoard from './FruitBellBoard.jsx';
 import PokerBoard from './PokerBoard.jsx';
 import OneCardBoard from './OneCardBoard.jsx';
 import HulaBoard from './HulaBoard.jsx';
-import { GameLog } from './common.jsx';
+import GomokuBoard from './GomokuBoard.jsx';
+import Connect4Board from './Connect4Board.jsx';
+import ReversiBoard from './ReversiBoard.jsx';
+import CheckersBoard from './CheckersBoard.jsx';
+import UltimateTTTBoard from './UltimateTTTBoard.jsx';
+import StackToeBoard from './StackToeBoard.jsx';
+import WallMazeBoard from './WallMazeBoard.jsx';
+import WordSpyBoard from './WordSpyBoard.jsx';
+import LiarBoard from './LiarBoard.jsx';
+import TelepathyBoard from './TelepathyBoard.jsx';
+import DrawRelayBoard from './DrawRelayBoard.jsx';
+import BluffBloomBoard from './BluffBloomBoard.jsx';
+import GemsBoard from './GemsBoard.jsx';
+import CodebreakBoard from './CodebreakBoard.jsx';
+import RoyalLetterBoard from './RoyalLetterBoard.jsx';
+import CityTycoonBoard from './CityTycoonBoard.jsx';
+import { useMemo } from 'react';
+import { GameLog, AwayContext } from './common.jsx';
+import { useGames } from '../lib/context.jsx';
 
-const BOARDS = {
+export const BOARDS = {
   rummy: RummyBoard,
   memory: MemoryBoard,
   fruitbell: FruitBellBoard,
   poker: PokerBoard,
   onecard: OneCardBoard,
   hula: HulaBoard,
+  gomoku: GomokuBoard,
+  connect4: Connect4Board,
+  reversi: ReversiBoard,
+  checkers: CheckersBoard,
+  ultimatettt: UltimateTTTBoard,
+  stacktoe: StackToeBoard,
+  wallmaze: WallMazeBoard,
+  wordspy: WordSpyBoard,
+  liar: LiarBoard,
+  telepathy: TelepathyBoard,
+  drawrelay: DrawRelayBoard,
+  bluffbloom: BluffBloomBoard,
+  gems: GemsBoard,
+  codebreak: CodebreakBoard,
+  royalletter: RoyalLetterBoard,
+  citytycoon: CityTycoonBoard,
 };
 
 export default function GameView({ room, view, meId, act, socket }) {
@@ -22,14 +56,48 @@ export default function GameView({ room, view, meId, act, socket }) {
   const isPlayer = room.players.some((p) => p.id === meId);
   const isHost = room.hostId === meId;
 
-  const call = (ev) => emitAck(socket, ev).catch((e) => toast(e.message, 'error'));
+  const call = (ev, payload) => emitAck(socket, ev, payload).catch((e) => toast(e.message, 'error'));
+  const { games } = useGames();
+  const awaySupport = !!games?.find((g) => g.id === room.gameId)?.awaySupport;
+  const awaySet = useMemo(() => new Set(room.players.filter((p) => p.away).map((p) => p.id)), [room.players]);
+  const meAway = awaySet.has(meId);
+
+  if (!Board) {
+    return (
+      <div className="game-view">
+        <div className="spectator-banner">이 게임은 지금 버전에서 지원하지 않습니다. 앱을 최신 버전으로 업데이트해 주세요.</div>
+      </div>
+    );
+  }
 
   return (
+    <AwayContext.Provider value={awaySet}>
     <div className="game-view">
       {!isPlayer && <div className="spectator-banner">👀 관전 중입니다. 다음 게임부터 참여할 수 있어요.</div>}
+      {isPlayer && meAway && !view.over && (
+        <div className="away-banner">
+          <span>
+            💤 자리 비움 중 — {awaySupport ? '내 차례는 자동으로 건너뜁니다.' : '상대가 돌아올 때까지 기다립니다.'}
+          </span>
+          <button className="btn primary sm" onClick={() => call('room:away', { away: false })}>
+            🙋 복귀
+          </button>
+        </div>
+      )}
       <Board view={view} meId={isPlayer ? meId : null} act={act} />
       <div className="game-footer">
         <GameLog log={view.log} />
+        {isPlayer && !meAway && !view.over && (
+          <div className="host-bar">
+            <button
+              className="btn ghost xs"
+              title={awaySupport ? '잠시 자리를 비우면 내 차례를 건너뜁니다' : '상대에게 자리 비움으로 표시됩니다'}
+              onClick={() => call('room:away', { away: true })}
+            >
+              💤<span className="btn-label"> 잠시 이탈</span>
+            </button>
+          </div>
+        )}
         {isHost && !view.over && (
           <div className="host-bar">
             <button
@@ -43,6 +111,7 @@ export default function GameView({ room, view, meId, act, socket }) {
       </div>
       {view.over && <GameOver over={view.over} meId={meId} isHost={isHost} call={call} />}
     </div>
+    </AwayContext.Provider>
   );
 }
 

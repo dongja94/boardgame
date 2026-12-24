@@ -1,0 +1,52 @@
+.gomoku-board { align-items: stretch; }
+.gomoku-wrap { display: flex; justify-content: center; }
+.gomoku-grid {
+  width: min(96vw, 560px, calc(100dvh - 230px));
+  min-width: 300px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  padding: 1.5%;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #e3b672, #c8934d);
+  box-shadow: var(--shadow), inset 0 0 0 2px rgba(80, 45, 10, 0.4);
+}
+.gomoku-cell {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.gomoku-cell.open { cursor: pointer; }
+.gomoku-cell::before,
+.gomoku-cell::after { content: ''; position: absolute; background: #4a2f12; pointer-events: none; }
+.gomoku-cell::before { top: 50%; left: 0; right: 0; height: 1px; }
+.gomoku-cell::after { left: 50%; top: 0; bottom: 0; width: 1px; }
+.gomoku-cell.left::before { left: 50%; }
+.gomoku-cell.right::before { right: 50%; }
+.gomoku-cell.top::after { top: 50%; }
+.gomoku-cell.bottom::after { bottom: 50%; }
+.gomoku-star {
+  position: absolute; left: 50%; top: 50%; width: 24%; height: 24%; border-radius: 50%;
+  background: #4a2f12; transform: translate(-50%, -50%); z-index: 1;
+}
+.gomoku-stone {
+  position: absolute; left: 50%; top: 50%; width: 88%; height: 88%; border-radius: 50%;
+  transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+  animation: gomoku-place 0.18s ease-out;
+}
+.gomoku-stone.black { background: radial-gradient(circle at 35% 30%, #666, #111 60%); box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6); }
+.gomoku-stone.white { background: radial-gradient(circle at 35% 30%, #fff, #d4d4d4 70%); box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); }
+.gomoku-stone.ghost { opacity: 0.5; outline: 2px dashed #22c55e; outline-offset: 1px; animation: none; }
+.gomoku-stone.last::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 32%; height: 32%; border-radius: 50%;
+  background: #ef4444; transform: translate(-50%, -50%);
+}
+.gomoku-stone.win { box-shadow: 0 0 0 2px #fde047, 0 0 10px #fde047; }
+@keyframes gomoku-place { from { transform: translate(-50%, -50%) scale(1.4); opacity: 0.3; } }
+.gomoku-actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 34px; }
+.gomoku-hint { font-size: 0.85rem; color: #d1e7da; }

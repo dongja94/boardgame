@@ -1,0 +1,95 @@
+.wallmaze-board { align-items: center; }
+.wallmaze-board > * { width: 100%; }
+.wc0 { --wc: #f87171; } .wc1 { --wc: #60a5fa; } .wc2 { --wc: #fbbf24; } .wc3 { --wc: #c084fc; }
+.wm-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--wc); vertical-align: middle; }
+
+.wm-wrap { display: flex; justify-content: center; }
+.wm-board {
+  position: relative;
+  width: min(94vw, 500px, 100%);
+  aspect-ratio: 1;
+  background: #3b2a1a;
+  border-radius: 10px;
+  box-shadow: var(--shadow), inset 0 0 0 3px #2a1d10;
+  touch-action: manipulation;
+  user-select: none;
+}
+.wm-goal { position: absolute; background: var(--wc); opacity: 0.7; pointer-events: none; border-radius: 3px; }
+.wm-goal.top { left: 4px; right: 4px; top: -6px; height: 4px; }
+.wm-goal.bottom { left: 4px; right: 4px; bottom: -6px; height: 4px; }
+.wm-goal.left { top: 4px; bottom: 4px; left: -6px; width: 4px; }
+.wm-goal.right { top: 4px; bottom: 4px; right: -6px; width: 4px; }
+
+.wm-cell { position: absolute; padding: 0; border: none; background: none; cursor: default; }
+.wm-cell:disabled { opacity: 1; }
+.wm-cell-in {
+  position: absolute;
+  inset: 9%;
+  border-radius: 4px;
+  background: #c9a97a;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wm-cell.can { cursor: pointer; }
+.wm-cell.can .wm-cell-in { background: #a7e3b6; box-shadow: 0 0 0 2px var(--primary); }
+.wm-cell.can:active .wm-cell-in { background: #6ee7a0; }
+.wm-cell.last .wm-cell-in { box-shadow: inset 0 0 0 3px #fde047; }
+.wm-cell.last-from .wm-cell-in { box-shadow: inset 0 0 0 2px rgba(253, 224, 71, 0.6); background: #d8bd92; }
+.wm-hint { width: 30%; height: 30%; border-radius: 50%; background: var(--primary-d); opacity: 0.7; }
+.wm-pawn {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.7), var(--wc) 50%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  border: 2px solid rgba(0, 0, 0, 0.35);
+}
+.wm-pawn.turn { box-shadow: 0 0 0 3px #fde047, 0 2px 4px rgba(0, 0, 0, 0.5); }
+.wm-pawn.me { border-color: #fff; }
+
+.wm-wall {
+  position: absolute;
+  pointer-events: none;
+  background: var(--wc, #222);
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  filter: saturate(0.8) brightness(0.85);
+  z-index: 2;
+}
+.wm-wall.h { height: 2.4%; transform: translateY(-50%); }
+.wm-wall.v { width: 2.4%; transform: translateX(-50%); }
+.wm-wall.last { filter: none; box-shadow: 0 0 0 2px #fde047, 0 1px 3px rgba(0, 0, 0, 0.6); }
+.wm-wall.preview { z-index: 3; opacity: 0.85; filter: none; animation: wm-blink 1s infinite; }
+.wm-wall.preview.ok { background: var(--primary); }
+.wm-wall.preview.bad { background: var(--danger); }
+.wm-wall.preview.h { height: 3.4%; }
+.wm-wall.preview.v { width: 3.4%; }
+
+.wm-node {
+  position: absolute;
+  width: 2.6%;
+  height: 2.6%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+.wm-node.sel { background: #fde047; width: 4%; height: 4%; }
+.wm-tap { position: absolute; inset: 0; z-index: 4; cursor: crosshair; }
+.wm-board.wall-mode .wm-cell-in { background: #b8996c; }
+
+.wm-controls { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 500px; margin: 0 auto; }
+.wm-modes { display: flex; gap: 8px; justify-content: center; }
+.wm-modes .btn { min-width: 110px; }
+.wm-wallbar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; background: rgba(0, 0, 0, 0.25); padding: 8px; border-radius: 10px; width: 100%; min-height: 48px; }
+.wm-orient { display: flex; gap: 4px; }
+.wm-orient .btn { padding: 8px 12px; font-size: 0.9rem; }
+.wm-warn { color: #fca5a5; text-align: center; }
+.wm-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; max-width: 500px; margin: 0 auto; flex-wrap: wrap; }
+@keyframes wm-blink { 50% { opacity: 0.5; } }
+@media (max-width: 420px) {
+  .wallmaze-board { padding: 10px 8px; }
+}

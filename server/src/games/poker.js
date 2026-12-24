@@ -58,6 +58,7 @@ export function bestHand(cards) {
 }
 
 const canAct = (p) => !p.out && !p.folded && !p.allIn;
+const isAway = (s, id) => !!s.away?.includes(id);
 const inHand = (p) => !p.out && !p.folded;
 
 function nextIdx(s, from, pred) {
@@ -90,6 +91,18 @@ function startHand(s) {
     };
     return {};
   }
+  // 자리 비움 중인 사람은 이번 판에 앉아서 쉼 (카드·블라인드 없음). 참여자가 2명 미만이면 복귀를 기다린다.
+  const seated = (p) => !p.out && !isAway(s, p.id);
+  const players = alive.filter(seated);
+  if (players.length < 2) {
+    s.street = 'done';
+    s.turn = -1;
+    s.toAct = [];
+    if (!s.waiting) addLog(s, '💤 자리 비움 인원이 많아 다음 판을 시작할 수 없습니다 — 복귀를 기다립니다');
+    s.waiting = true;
+    return {};
+  }
+  s.waiting = false;
   s.handNo++;
   s.deck = shuffle(makeDeck());
   s.community = [];
@@ -99,15 +112,15 @@ function startHand(s) {
     p.hand = [];
     p.bet = 0;
     p.total = 0;
-    p.folded = p.out;
+    p.folded = !seated(p);
     p.allIn = false;
-    p.lastAction = '';
+    p.lastAction = p.out || seated(p) ? '' : '💤 쉬는 중';
   }
-  s.dealer = nextIdx(s, s.dealer, (p) => !p.out);
-  for (let r = 0; r < 2; r++) for (const p of alive) p.hand.push(s.deck.pop());
-  const heads = alive.length === 2;
-  const sbI = heads ? s.dealer : nextIdx(s, s.dealer, (p) => !p.out);
-  const bbI = nextIdx(s, sbI, (p) => !p.out);
+  s.dealer = nextIdx(s, s.dealer, seated);
+  for (let r = 0; r < 2; r++) for (const p of players) p.hand.push(s.deck.pop());
+  const heads = players.length === 2;
+  const sbI = heads ? s.dealer : nextIdx(s, s.dealer, seated);
+  const bbI = nextIdx(s, sbI, seated);
   put(s.players[sbI], s.sb);
   s.players[sbI].lastAction = 'SB';
   put(s.players[bbI], s.bb);
@@ -119,7 +132,31 @@ function startHand(s) {
   return progress(s, bbI);
 }
 
+/** 판 진행 중 차례가 자리 비운 사람에게 오면 자동 처리: 낼 칩이 없으면 체크, 있으면 폴드 */
+function autoAct(s, p) {
+  const toCall = s.currentBet - p.bet;
+  if (toCall > 0) {
+    p.folded = true;
+    p.lastAction = '폴드';
+  } else p.lastAction = '체크';
+  s.toAct = s.toAct.filter((id) => id !== p.id);
+  addLog(s, `💤 ${p.name}: ${p.lastAction} (자리 비움)`);
+}
+
 function progress(s, fromIdx) {
+  let r = progressRaw(s, fromIdx);
+  // 매 단계 최대 n번 자동 처리 → 4단계 × n 이내에 끝남
+  for (let guard = 0; guard < s.players.length * 6 + 6; guard++) {
+    if (s.over || s.street === 'done') return r;
+    const p = s.players[s.turn];
+    if (!p || !isAway(s, p.id)) return r;
+    autoAct(s, p);
+    r = progressRaw(s, s.turn);
+  }
+  return r;
+}
+
+function progressRaw(s, fromIdx) {
   const live = s.players.filter(inHand);
   if (live.length === 1) return awardUncontested(s, live[0]);
   const actors = s.players.filter(canAct);
@@ -258,6 +295,7 @@ export default {
   id: 'poker',
   name: '텍사스 홀덤',
   emoji: '♠️',
+  category: 'card',
   description: '개인 카드 2장과 공용 카드 5장으로 최고의 패를 만들어 칩을 따는 포커',
   rules: [
     '각자 카드 2장을 받고, 바닥에 공용 카드 5장(플랍 3장 → 턴 1장 → 리버 1장)이 차례로 깔립니다.',
@@ -267,6 +305,7 @@ export default {
     '패 순위: 스트레이트 플러시 > 포카드 > 풀하우스 > 플러시 > 스트레이트 > 트리플 > 투페어 > 원페어 > 하이카드',
     '칩을 모두 잃으면 탈락, 마지막 한 명이 남으면 게임이 끝납니다.',
   ],
+  awaySupport: true,
   minPlayers: 2,
   maxPlayers: 8,
   defaultMaxPlayers: 6,
@@ -302,6 +341,8 @@ export default {
       minRaise: bb,
       toAct: [],
       results: null,
+      away: [],
+      waiting: false,
       over: null,
       log: [],
     };
@@ -314,6 +355,28 @@ export default {
     if (a.type === 'nextHand') {
       if (s.street !== 'done') return { error: '아직 판이 진행 중입니다' };
       return startHand(s);
+    }
+    if (pid === null && a?.type === 'away') {
+      const q = s.players.find((x) => x.id === a.pid);
+      if (!q) return { error: '참가자가 아닙니다' };
+      s.away ||= [];
+      const away = !!a.away;
+      if (isAway(s, q.id) === away) return {};
+      if (away) {
+        s.away.push(q.id);
+        addLog(s, `💤 ${q.name}님 자리 비움 — 다음 판부터 쉬고, 이번 판 차례는 자동 체크/폴드합니다`);
+        // 지금 그 사람 차례라면 즉시 자동 처리
+        if (s.street !== 'done' && s.players[s.turn]?.id === q.id) {
+          autoAct(s, q);
+          return progress(s, s.turn);
+        }
+        return {};
+      }
+      s.away = s.away.filter((id) => id !== q.id);
+      addLog(s, `🙋 ${q.name}님 복귀 — 다음 판부터 참여합니다`);
+      // 인원이 모자라 멈춰 있었다면 바로 새 판 시작
+      if (s.street === 'done' && s.waiting) return startHand(s);
+      return {};
     }
     if (s.street === 'done') return { error: '다음 판을 기다리는 중입니다' };
     const p = s.players[s.turn];
@@ -404,6 +467,8 @@ export default {
       sb: s.sb,
       bb: s.bb,
       handNo: s.handNo,
+      away: s.away || [],
+      waiting: !!s.waiting,
       results: s.results,
       over: s.over,
       log: s.log,

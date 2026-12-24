@@ -84,8 +84,33 @@ function checkBoard(s, p, board) {
   };
 }
 
+const isAway = (s, id) => !!s.away?.includes(id);
+
+/** from 다음 자리부터 이탈하지 않은 첫 플레이어 index. 모두 이탈이면 -1 */
+function nextActive(s, from) {
+  const n = s.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (!isAway(s, s.players[i].id)) return i;
+  }
+  return -1;
+}
+
+/** 다음 차례로 (이탈자는 드로우 없이 건너뜀). 모두 이탈이면 그대로 멈춘다. */
 function nextTurn(s) {
-  s.turn = (s.turn + 1) % s.players.length;
+  const n = s.players.length;
+  const skipped = [];
+  for (let k = 1; k < n; k++) {
+    const p = s.players[(s.turn + k) % n];
+    if (!isAway(s, p.id)) break;
+    skipped.push(p.name);
+  }
+  const i = nextActive(s, s.turn);
+  if (i < 0) s.turn = (s.turn + 1) % n;
+  else {
+    if (skipped.length && i !== s.turn) addLog(s, `💤 ${skipped.join(', ')}님 자리 비움 — 차례를 건너뜁니다`);
+    s.turn = i;
+  }
   s.working = structuredClone(s.board);
 }
 
@@ -111,7 +136,8 @@ export default {
   id: 'rummy',
   name: '타일 러미',
   emoji: '🀄',
-  description: '숫자 타일로 같은 숫자 묶음과 연속된 숫자 줄을 만들어 먼저 모두 내려놓는 게임 (루미큐브 방식)',
+  category: 'card',
+  description: '숫자 타일로 같은 숫자 묶음과 연속된 숫자 줄을 만들어 먼저 모두 내려놓는 게임',
   rules: [
     '빨강·파랑·주황·검정 1~13 타일 각 2벌과 조커 2개(총 106개), 각자 14개를 받고 시작합니다.',
     '묶음: 같은 숫자, 서로 다른 색 3~4개 / 줄: 같은 색, 연속된 숫자 3개 이상. 조커는 아무 타일이나 대신합니다.',
@@ -121,6 +147,7 @@ export default {
     '조작: 타일을 눌러 선택 → 조합의 [여기에 놓기] 또는 [새 조합] 버튼. 랙에서 낸 타일은 턴 중에 랙으로 되돌릴 수 있습니다.',
     '가장 먼저 타일을 모두 내려놓은 사람이 승리합니다.',
   ],
+  awaySupport: true,
   minPlayers: 2,
   maxPlayers: 4,
   defaultMaxPlayers: 4,
@@ -141,6 +168,7 @@ export default {
     return {
       players: players.map((p) => ({ id: p.id, name: p.name, rack: pool.splice(0, 14), melded: false })),
       pool,
+      away: [],
       board: [],
       working: [],
       turn: 0,
@@ -154,6 +182,33 @@ export default {
 
   action(s, pid, a) {
     if (s.over) return { error: '게임이 끝났습니다' };
+    if (pid === null && a?.type === 'away') {
+      const q = s.players.find((x) => x.id === a.pid);
+      if (!q) return { error: '참가자가 아닙니다' };
+      s.away ||= [];
+      const away = !!a.away;
+      if (isAway(s, q.id) === away) return {};
+      if (away) {
+        s.away.push(q.id);
+        if (s.players[s.turn].id === q.id) {
+          // 턴 중 바닥에 임시로 바꾼 내용은 되돌리고 드로우 없이 넘긴다
+          addLog(s, `💤 ${q.name}님 자리 비움 — 차례를 건너뜁니다`);
+          const before = s.turn;
+          const i = nextActive(s, s.turn);
+          if (i >= 0 && i !== before) s.turn = i;
+          s.working = structuredClone(s.board);
+        } else addLog(s, `💤 ${q.name}님 자리 비움`);
+      } else {
+        s.away = s.away.filter((id) => id !== q.id);
+        addLog(s, `🙋 ${q.name}님 복귀`);
+        // 모두 이탈해 멈춰 있었다면 다시 진행
+        if (isAway(s, s.players[s.turn].id)) {
+          s.turn = nextActive(s, s.turn);
+          s.working = structuredClone(s.board);
+        }
+      }
+      return {};
+    }
     const p = s.players[s.turn];
     if (!p || p.id !== pid) return { error: '당신의 차례가 아닙니다' };
 
@@ -252,6 +307,7 @@ export default {
       myMelded: me?.melded ?? false,
       initial: s.initial,
       lastPlay: s.lastPlay,
+      away: s.away || [],
       over: s.over,
       log: s.log,
     };

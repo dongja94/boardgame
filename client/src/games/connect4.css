@@ -1,0 +1,60 @@
+.connect4-wrap { display: flex; justify-content: center; }
+.connect4-frame {
+  width: min(96vw, 460px, calc((100dvh - 250px) * 1.05));
+  min-width: 290px;
+  max-width: 100%;
+  display: flex;
+  gap: 1%;
+  padding: 1.5%;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+  box-shadow: var(--shadow);
+}
+.connect4-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4%;
+  padding: 0 0 4%;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: default;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.connect4-col:disabled { opacity: 1; cursor: default; }
+.connect4-col.open { cursor: pointer; }
+.connect4-col.open:active { background: rgba(255, 255, 255, 0.14); }
+@media (hover: hover) {
+  .connect4-col.open:hover { background: rgba(255, 255, 255, 0.1); }
+}
+.connect4-arrow { text-align: center; font-size: 0.8rem; line-height: 1.4; color: transparent; }
+.connect4-col.open .connect4-arrow { color: #fde047; }
+.connect4-frame.me-red .connect4-col.open .connect4-arrow { color: #f87171; }
+.connect4-frame.me-yellow .connect4-col.open .connect4-arrow { color: #fde047; }
+.connect4-hole {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #0b1530;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6);
+}
+.connect4-disc {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  z-index: 1;
+}
+.connect4-disc.red { background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 55%, #991b1b); }
+.connect4-disc.yellow { background: radial-gradient(circle at 35% 30%, #fef9c3, #facc15 55%, #a16207); }
+.connect4-disc.last { animation: connect4-drop calc(0.12s + var(--r, 0) * 0.06s) cubic-bezier(0.5, 0, 0.9, 0.6); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); }
+.connect4-disc.win { box-shadow: 0 0 0 3px #fde047, 0 0 12px #fde047; animation: connect4-pulse 1s infinite alternate; }
+@keyframes connect4-drop {
+  from { transform: translateY(calc((var(--r, 0) + 1) * -110%)); }
+  to { transform: translateY(0); }
+}
+@keyframes connect4-pulse { to { filter: brightness(1.3); } }
+.connect4-actions { display: flex; justify-content: center; }

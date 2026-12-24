@@ -6,10 +6,23 @@ const SYMBOLS = [
 ];
 const PAIR_OPTIONS = [8, 12, 18, 24];
 
+const isAway = (s, id) => (s.away || []).includes(id);
+
+/** from 다음부터 자리 비움이 아닌 첫 플레이어 인덱스. 모두 이탈이면 from 그대로(멈춤) */
+function nextActive(s, from) {
+  const n = s.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (!isAway(s, s.players[i].id)) return i;
+  }
+  return from;
+}
+
 export default {
   id: 'memory',
   name: '기억력 카드',
   emoji: '🧠',
+  category: 'party',
   description: '뒤집힌 카드 두 장을 골라 같은 그림 짝을 찾는 기억력 게임',
   rules: [
     '차례가 되면 카드 두 장을 뒤집습니다.',
@@ -17,6 +30,7 @@ export default {
     '그림이 다르면 잠시 후 다시 뒤집히고 다음 사람 차례가 됩니다.',
     '모든 짝을 찾으면 점수가 가장 높은 사람이 승리합니다.',
   ],
+  awaySupport: true,
   minPlayers: 1,
   maxPlayers: 6,
   defaultMaxPlayers: 4,
@@ -34,17 +48,44 @@ export default {
       flipped: [],
       turn: 0,
       phase: 'play',
+      away: [],
       over: null,
       log: [],
     };
   },
 
   action(s, pid, a) {
+    if (a.type === 'away') {
+      if (pid !== null) return { error: '허용되지 않은 동작' };
+      const p = s.players.find((q) => q.id === a.pid);
+      if (!p) return { error: '참가자가 아닙니다' };
+      s.away ||= [];
+      const want = !!a.away;
+      if (isAway(s, p.id) === want) return {};
+      if (want) {
+        s.away.push(p.id);
+        if (s.over) return {};
+        if (s.phase === 'play' && s.players[s.turn].id === p.id) {
+          s.flipped = [];
+          s.turn = nextActive(s, s.turn);
+          addLog(s, `💤 ${p.name}님 자리 비움 — 차례를 건너뜁니다`);
+        } else addLog(s, `💤 ${p.name}님 자리 비움`);
+        return {};
+      }
+      s.away = s.away.filter((id) => id !== p.id);
+      addLog(s, `👋 ${p.name}님이 돌아왔습니다`);
+      // 모두 이탈해 멈춰 있던 경우: 다시 진행
+      if (!s.over && s.phase === 'play' && isAway(s, s.players[s.turn].id)) {
+        s.flipped = [];
+        s.turn = nextActive(s, s.turn);
+      }
+      return {};
+    }
     if (a.type === 'hide') {
       if (pid !== null || s.phase !== 'reveal') return { error: '허용되지 않은 동작' };
       s.flipped = [];
       s.phase = 'play';
-      s.turn = (s.turn + 1) % s.players.length;
+      s.turn = nextActive(s, s.turn);
       return {};
     }
     if (a.type !== 'flip') return { error: '알 수 없는 동작입니다' };

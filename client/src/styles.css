@@ -390,3 +390,13 @@ html { background: var(--bg2); }
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: var(--bg2); z-index: 300; pointer-events: none; }
 .join-code input { min-width: 0; }
 .guest-name { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
+
+/* 게임 분류 탭 */
+.cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 16px; }
+.cat-tab { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.cat-tab.on { background: var(--primary-d); border-color: var(--primary); }
+.cat-n { font-size: 0.75rem; background: rgba(0, 0, 0, 0.25); border-radius: 999px; padding: 1px 7px; }
+
+/* 잠시 이탈 */
+.away-banner { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; background: #1e3a5f; color: #dbeafe; padding: 6px 10px; font-size: 0.9rem; }
+.opp.away { opacity: 0.55; }

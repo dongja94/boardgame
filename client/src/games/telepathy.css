@@ -1,0 +1,37 @@
+.telepathy-board { align-items: center; }
+.telepathy-board > * { width: 100%; max-width: 520px; }
+
+.telepathy-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1.05rem; }
+.telepathy-level b { font-size: 1.4rem; }
+.telepathy-res { letter-spacing: 1px; }
+
+.telepathy-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.telepathy-player { background: rgba(0, 0, 0, 0.28); border: 2px solid transparent; border-radius: 10px; padding: 5px 8px; text-align: center; }
+.telepathy-player.me { background: rgba(34, 197, 94, 0.18); }
+.telepathy-player.last { border-color: #fde047; }
+.telepathy-pname { font-weight: 700; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.telepathy-pinfo { font-size: 0.85rem; color: #d1e7da; }
+
+.telepathy-center {
+  flex: 1; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(0, 0, 0, 0.25); border-radius: 18px; padding: 12px; text-align: center;
+}
+.telepathy-center.mistake { box-shadow: inset 0 0 0 2px rgba(239, 68, 68, 0.6); }
+.telepathy-last {
+  font-size: clamp(4rem, 26vw, 7rem); font-weight: 900; line-height: 1; color: #fff;
+  background: linear-gradient(160deg, #6d28d9, #312e81); border-radius: 18px; padding: 12px 22px; min-width: 2.2em;
+  box-shadow: var(--shadow); animation: telepathy-pop 0.35s; font-variant-numeric: tabular-nums;
+}
+@keyframes telepathy-pop { 0% { transform: scale(0.6); opacity: 0.3; } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.telepathy-big-label { font-size: 2.2rem; font-weight: 900; }
+.telepathy-event { color: #fecaca; }
+.telepathy-pile { word-break: break-all; }
+
+.telepathy-me { display: flex; flex-direction: column; gap: 8px; align-items: center; position: sticky; bottom: 48px; padding-top: 4px; }
+.telepathy-hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 44px; }
+.telepathy-card {
+  min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px;
+  border-radius: 9px; background: #ede9fe; color: #312e81; font-weight: 800; font-size: 1.05rem;
+}
+.telepathy-card.next { background: #fde047; color: #422006; transform: scale(1.12); }
+.telepathy-main { width: 100%; min-height: 72px; font-size: 1.5rem; border-radius: 18px; }

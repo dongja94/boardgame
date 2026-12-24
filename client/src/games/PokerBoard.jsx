@@ -16,6 +16,7 @@ export default function PokerBoard({ view, meId, act }) {
   const winners = new Set(view.results?.pots.flatMap((p) => p.winners) || []);
   const bestIds = new Set(Object.values(view.results?.hands || {}).flatMap((h) => h.best));
   const others = view.players.filter((p) => p.id !== meId);
+  const awaySet = new Set(view.away || []);
 
   const seat = (p) => (
     <div
@@ -27,6 +28,7 @@ export default function PokerBoard({ view, meId, act }) {
           {p.isDealer && <span className="dealer-btn">D</span>}
           {p.name}
           {p.id === meId && ' (나)'}
+          {awaySet.has(p.id) && ' 💤'}
         </span>
         <span className="chips">💰 {p.chips}</span>
       </div>
@@ -65,6 +67,9 @@ export default function PokerBoard({ view, meId, act }) {
           )}
         </div>
         <div className="pot">팟 💰 {view.pot}</div>
+        {view.waiting && !view.over && (
+          <div className="muted small">💤 자리 비움 인원이 많아 대기 중 — 2명 이상 참여하면 다음 판이 시작됩니다</div>
+        )}
         {view.results && (
           <div className="poker-results">
             {view.results.pots.map((pot, i) => (
@@ -73,7 +78,7 @@ export default function PokerBoard({ view, meId, act }) {
                 {pot.handName && ` (${pot.handName})`}
               </div>
             ))}
-            {!view.over && (
+            {!view.over && !view.waiting && (
               <button className="btn sm" onClick={() => act({ type: 'nextHand' })}>
                 다음 판 바로 시작
               </button>

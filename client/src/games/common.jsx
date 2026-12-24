@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+
+/** 자리 비움 중인 플레이어 id 집합 (GameView 가 방 정보로 채움) */
+export const AwayContext = createContext(new Set());
+export const useAway = () => useContext(AwayContext);
 
 export const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
 export const SUIT_NAME = { S: '스페이드', H: '하트', D: '다이아', C: '클로버' };
@@ -39,11 +43,13 @@ export function PlayingCard({ card, back, size = 'md', selected, playable, dim, 
 
 /** 상대 플레이어 표시줄 */
 export function Opponents({ players, currentPlayerId, meId, render }) {
+  const away = useAway();
   return (
     <div className="opponents">
       {players.map((p) => (
-        <div key={p.id} className={cx('opp', p.id === currentPlayerId && 'turn', p.id === meId && 'me', p.out && 'out')}>
+        <div key={p.id} className={cx('opp', p.id === currentPlayerId && 'turn', p.id === meId && 'me', p.out && 'out', away.has(p.id) && 'away')}>
           <div className="opp-name">
+            {away.has(p.id) && '💤 '}
             {p.id === currentPlayerId && '▶ '}
             {p.name}
             {p.id === meId && ' (나)'}

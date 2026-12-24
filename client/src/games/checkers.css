@@ -1,0 +1,57 @@
+.checkers-info { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.85rem; color: #d1e7da; }
+.checkers-mini { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.checkers-mini.black { background: #2a1a12; border: 1px solid #777; }
+.checkers-mini.white { background: #f3e6cf; border: 1px solid #aaa; }
+.checkers-wrap { display: flex; justify-content: center; }
+.checkers-grid {
+  width: min(96vw, 520px, calc(100dvh - 240px));
+  min-width: 290px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  border: 4px solid #4a2c17;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.checkers-cell {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.checkers-cell:disabled { opacity: 1; cursor: default; }
+.checkers-cell.light { background: #e8d3ab; }
+.checkers-cell.dark { background: #7a4b2a; }
+.checkers-cell.trail { background: #9a6a33; }
+.checkers-cell.movable { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(134, 239, 172, 0.7); }
+.checkers-cell.selected { background: #3f7d4f; box-shadow: inset 0 0 0 3px #86efac; }
+.checkers-cell.target { cursor: pointer; background: #4b6b3a; }
+.checkers-piece {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.7rem, 3.4vw, 1.3rem);
+  pointer-events: none;
+  transition: transform 0.15s;
+}
+.checkers-piece.black { background: radial-gradient(circle at 35% 30%, #6b4a3a, #24140c 70%); box-shadow: 0 3px 0 #0f0805, 0 4px 6px rgba(0, 0, 0, 0.5); }
+.checkers-piece.white { background: radial-gradient(circle at 35% 30%, #fffaf0, #dcc8a6 70%); box-shadow: 0 3px 0 #9c8462, 0 4px 6px rgba(0, 0, 0, 0.4); }
+.checkers-piece.king { outline: 2px solid #fbbf24; outline-offset: -4px; }
+.checkers-piece.last { animation: checkers-land 0.3s ease-out; }
+.checkers-cell.selected .checkers-piece { transform: translateY(-3px) scale(1.06); }
+@keyframes checkers-land { from { transform: scale(1.25); } }
+.checkers-dot {
+  position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(134, 239, 172, 0.85); pointer-events: none;
+}
+.checkers-dot.jump { background: rgba(248, 113, 113, 0.9); box-shadow: 0 0 8px rgba(248, 113, 113, 0.9); }
+.checkers-captured { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(248, 113, 113, 0.8); font-weight: 800; font-size: clamp(0.8rem, 4vw, 1.4rem); pointer-events: none; }
+.checkers-actions { display: flex; justify-content: center; }

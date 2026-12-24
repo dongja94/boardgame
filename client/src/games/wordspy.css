@@ -1,0 +1,77 @@
+.wordspy-board { align-items: center; }
+.wordspy-board > * { width: 100%; max-width: 640px; }
+
+.wordspy-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wordspy-team { border-radius: 12px; padding: 6px 10px; border: 2px solid transparent; background: rgba(0, 0, 0, 0.28); }
+.wordspy-team.red { border-color: rgba(239, 68, 68, 0.45); }
+.wordspy-team.blue { border-color: rgba(59, 130, 246, 0.45); }
+.wordspy-team.red.turn { border-color: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.5); }
+.wordspy-team.blue.turn { border-color: #3b82f6; box-shadow: 0 0 12px rgba(59, 130, 246, 0.5); }
+.wordspy-team-head { display: flex; justify-content: space-between; align-items: center; }
+.wordspy-team.red .wordspy-team-head b { color: #fca5a5; }
+.wordspy-team.blue .wordspy-team-head b { color: #93c5fd; }
+.wordspy-left { font-size: 1.4rem; font-weight: 800; }
+.wordspy-members { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.wordspy-member { font-size: 0.78rem; background: rgba(255, 255, 255, 0.08); padding: 1px 6px; border-radius: 6px; }
+.wordspy-member.me { background: rgba(34, 197, 94, 0.3); }
+.wordspy-me { text-align: center; }
+.wordspy-c-red { color: #fca5a5; }
+.wordspy-c-blue { color: #93c5fd; }
+
+.wordspy-clue { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); }
+.wordspy-clue.red { border: 2px solid #ef4444; }
+.wordspy-clue.blue { border: 2px solid #3b82f6; }
+.wordspy-clue-word { font-size: 1.3rem; font-weight: 800; word-break: break-all; }
+.wordspy-clue-count { font-size: 1.2rem; font-weight: 800; background: var(--panel2); border-radius: 8px; padding: 0 10px; }
+
+.wordspy-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: min(1.2vw, 6px); }
+.wordspy-card {
+  aspect-ratio: 1.35; min-width: 0; padding: 2px; border-radius: 8px; cursor: pointer;
+  background: #efe6cf; color: #2a2414; border: 2px solid #c9b98f; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  transition: transform 0.1s, box-shadow 0.15s;
+}
+.wordspy-card:disabled { cursor: default; }
+.wordspy-card.sel { outline: 3px solid #fde047; transform: scale(1.04); box-shadow: 0 0 14px rgba(253, 224, 71, 0.6); }
+.wordspy-word { white-space: nowrap; line-height: 1.1; letter-spacing: -0.03em; }
+.wordspy-word.l2 { font-size: clamp(0.75rem, 4.4vw, 1.3rem); }
+.wordspy-word.l3 { font-size: clamp(0.7rem, 3.7vw, 1.2rem); }
+.wordspy-word.l4 { font-size: clamp(0.6rem, 3vw, 1.1rem); }
+.wordspy-word.l5 { font-size: clamp(0.55rem, 2.5vw, 1rem); }
+
+/* 지휘관이 보는 비공개 색 (테두리·옅은 배경) */
+.wordspy-card.col-red:not(.revealed) { border-color: #ef4444; background: #f5d4cf; box-shadow: inset 0 0 0 2px #ef4444; }
+.wordspy-card.col-blue:not(.revealed) { border-color: #3b82f6; background: #d3dff5; box-shadow: inset 0 0 0 2px #3b82f6; }
+.wordspy-card.col-neutral:not(.revealed) { border-color: #a8a29e; }
+.wordspy-card.col-trap:not(.revealed) { border-color: #111; background: #57534e; color: #fafaf9; }
+/* 공개된 카드 */
+.wordspy-card.revealed { opacity: 1; }
+.wordspy-card.revealed.col-red { background: #dc2626; border-color: #991b1b; color: #fff; }
+.wordspy-card.revealed.col-blue { background: #2563eb; border-color: #1e3a8a; color: #fff; }
+.wordspy-card.revealed.col-neutral { background: #a8a29e; border-color: #78716c; color: #292524; }
+.wordspy-card.revealed.col-trap { background: #0a0a0a; border-color: #000; color: #f87171; }
+.wordspy-card.revealed .wordspy-word { opacity: 0.75; }
+.wordspy-card.last { animation: wordspy-pop 0.5s; outline: 3px solid #fde047; }
+@keyframes wordspy-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+.wordspy-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.wordspy-actions .btn.primary { flex: 1; max-width: 320px; white-space: normal; }
+.wordspy-clue-form { display: flex; gap: 6px; }
+.wordspy-clue-form input { flex: 1; min-width: 0; }
+.wordspy-clue-form select { width: 64px; }
+
+.wordspy-history { background: rgba(0, 0, 0, 0.25); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+.wordspy-hist-row { display: flex; gap: 8px; align-items: baseline; font-size: 0.85rem; }
+.wordspy-hist-clue { font-weight: 800; white-space: nowrap; }
+.wordspy-hist-clue.red { color: #fca5a5; }
+.wordspy-hist-clue.blue { color: #93c5fd; }
+.wordspy-hist-picks { display: flex; flex-wrap: wrap; gap: 3px; }
+.wordspy-pick { font-size: 0.75rem; padding: 0 5px; border-radius: 5px; }
+.wordspy-pick.col-red { background: #dc2626; }
+.wordspy-pick.col-blue { background: #2563eb; }
+.wordspy-pick.col-neutral { background: #78716c; }
+.wordspy-pick.col-trap { background: #000; color: #f87171; }
+
+.wordspy-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wordspy-slot { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-height: 60px; }
+.wordspy-board > .btn.lg { width: auto; align-self: center; }

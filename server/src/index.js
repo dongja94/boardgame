@@ -54,7 +54,7 @@ if (fs.existsSync(clientDist)) {
 }
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: true, credentials: true } });
+const io = new Server(server, { cors: { origin: true, credentials: true }, maxHttpBufferSize: 2e6 });
 setupSockets(io);
 
 server.listen(PORT, HOST, () => {

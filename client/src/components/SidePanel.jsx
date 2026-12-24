@@ -92,6 +92,7 @@ export function PlayerList({ room, meId, socket }) {
               {p.name}
               {p.id === meId && <span className="muted"> (나)</span>}
               {p.isGuest && <span className="tag">게스트</span>}
+              {p.away && <span className="tag">💤 자리 비움</span>}
               {!p.connected && <span className="tag warn">연결 끊김</span>}
             </span>
             {isHost && p.id !== meId && room.status === 'lobby' && (

@@ -6,6 +6,7 @@ import { recordResult } from './db.js';
 const rooms = new Map();
 const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LOBBY_GRACE_MS = 20_000; // 대기실에서 연결이 끊긴 사람을 내보내기까지
+const AUTO_AWAY_MS = 30_000; // 게임 중 연결이 끊긴 사람을 자동으로 자리 비움 처리하기까지
 const EMPTY_ROOM_TTL_MS = 10 * 60_000; // 아무도 없는 방을 지우기까지
 let io;
 
@@ -51,7 +52,7 @@ export function createRoom({ identity, gameId, name, maxPlayers, options }) {
 }
 
 function publicMember(m) {
-  return { id: m.id, name: m.name, isGuest: m.isGuest, connected: m.sockets.size > 0 };
+  return { id: m.id, name: m.name, isGuest: m.isGuest, connected: m.sockets.size > 0, away: !!m.away };
 }
 
 function publicRoom(room) {
@@ -185,6 +186,31 @@ function applyAction(room, pid, action) {
   return {};
 }
 
+/**
+ * 잠시 이탈 / 복귀. 게임이 지원하면(awaySupport) 게임에 서버 동작으로 알려 차례를 건너뛰게 한다.
+ * auto=true 는 연결이 끊겨 자동으로 이탈 처리된 경우 (다시 접속하면 자동 복귀).
+ */
+function setAway(room, m, away, { auto = false, quiet = false } = {}) {
+  away = !!away;
+  if (!!m.away === away) return;
+  m.away = away;
+  m.autoAway = away && auto;
+  if (!quiet) {
+    systemChat(
+      room,
+      away ? `💤 ${m.name}님이 ${auto ? '연결이 끊겨 ' : ''}자리를 비웠습니다.` : `🙋 ${m.name}님이 돌아왔습니다.`
+    );
+  }
+  notifyGameAway(room, m);
+}
+
+function notifyGameAway(room, m) {
+  const game = getGame(room.gameId);
+  if (!game.awaySupport || room.status !== 'playing' || !room.game || room.game.over || !isPlayer(room, m.id)) return;
+  const r = applyAction(room, null, { type: 'away', pid: m.id, away: !!m.away });
+  if (r.error) console.warn('[away]', room.gameId, r.error);
+}
+
 function checkOver(room) {
   const over = room.game?.over;
   if (!over || room.resultRecorded) return;
@@ -244,6 +270,16 @@ export function setupSockets(_io) {
           systemChat(room, `${m.name}님이 나갔습니다.`);
         } else if (m.sockets.size === 0) {
           const spectator = !isPlayer(room, m.id);
+          if (!spectator && room.status === 'playing' && room.game && !room.game.over && !m.away) {
+            // 게임 중 연결이 끊기고 한동안 돌아오지 않으면 자동으로 자리 비움 처리 (차례 건너뛰기)
+            clearTimeout(m.awayTimer);
+            m.awayTimer = setTimeout(() => {
+              if (m.sockets.size === 0 && rooms.has(room.id) && findMember(room, m.id) === m && room.status === 'playing') {
+                setAway(room, m, true, { auto: true });
+                broadcast(room);
+              }
+            }, AUTO_AWAY_MS);
+          }
           if (room.status === 'lobby' || spectator || room.game?.over) {
             clearTimeout(m.removeTimer);
             m.removeTimer = setTimeout(() => {
@@ -277,8 +313,10 @@ export function setupSockets(_io) {
         m.name = me.name;
       }
       clearTimeout(m.removeTimer);
+      clearTimeout(m.awayTimer);
       clearTimeout(room.cleanupTimer);
       m.sockets.add(socket.id);
+      if (m.away && m.autoAway) setAway(room, m, false);
       socket.join(room.id);
       socket.data.roomId = room.id;
 
@@ -349,6 +387,9 @@ export function setupSockets(_io) {
       room.status = 'playing';
       room.gameGen = (room.gameGen || 0) + 1;
       room.resultRecorded = false;
+      // 시작하자마자 타이머가 필요한 게임은 startAction 을 서버 동작으로 한 번 실행한다
+      if (game.startAction) applyAction(room, null, game.startAction);
+      for (const p of room.players) if (p.away) notifyGameAway(room, p);
       systemChat(room, `🎲 ${game.name} 게임을 시작합니다!`);
       cb({ ok: true });
       broadcast(room);
@@ -385,12 +426,24 @@ export function setupSockets(_io) {
       broadcast(room);
     });
 
+    socket.on('room:away', (p, cb) => {
+      cb = cbOf(cb);
+      const room = curRoom();
+      const m = room && findMember(room, me.id);
+      if (!m || !isPlayer(room, me.id)) return cb({ error: '참가자만 자리 비움을 할 수 있습니다' });
+      setAway(room, m, !!p?.away);
+      cb({ ok: true });
+      broadcast(room);
+    });
+
     socket.on('game:action', (action, cb) => {
       cb = cbOf(cb);
       const room = curRoom();
       if (!room || room.status !== 'playing' || !room.game) return cb({ error: '진행 중인 게임이 없습니다' });
       if (!isPlayer(room, me.id)) return cb({ error: '관전 중에는 할 수 없습니다' });
       if (!action || typeof action.type !== 'string') return cb({ error: '잘못된 요청입니다' });
+      const m = findMember(room, me.id);
+      if (m?.away) setAway(room, m, false);
       const r = applyAction(room, me.id, action);
       if (r.error) return cb(r);
       cb({ ok: true });

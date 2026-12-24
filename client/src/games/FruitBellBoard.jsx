@@ -65,6 +65,7 @@ export default function FruitBellBoard({ view, meId, act }) {
             <div className="fruit-seat-name">
               {p.name}
               {p.id === meId && ' (나)'}
+              {view.away?.includes(p.id) && ' 💤'}
             </div>
             <div className="fruit-seat-cards">
               <div className="pile" title="남은 카드">

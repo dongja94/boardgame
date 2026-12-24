@@ -1,0 +1,35 @@
+.codebreak-board { gap: 10px; }
+.cb-last { text-align: center; font-size: 0.9rem; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); }
+.cb-last.ok { color: #bbf7d0; }
+.cb-last.bad { color: #fecaca; }
+.cb-opps { display: flex; flex-direction: column; gap: 8px; }
+.cb-player { background: rgba(0, 0, 0, 0.25); border: 2px solid transparent; border-radius: 12px; padding: 6px 8px; }
+.cb-player.turn { border-color: #fde047; }
+.cb-player.out { opacity: 0.5; }
+.cb-pname { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+.cb-tiles { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+.cb-tile {
+  width: min(11vw, 44px); height: min(15vw, 60px); border-radius: 7px; font: inherit; font-weight: 800; font-size: min(5.5vw, 1.4rem);
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 0;
+  border: 2px solid transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); transition: transform 0.12s;
+}
+.cb-tile:disabled { cursor: default; }
+.cb-tile.black { background: linear-gradient(#2a2a2e, #111113); color: #f4f4f5; border-color: #52525b; }
+.cb-tile.white { background: linear-gradient(#ffffff, #e4e4e7); color: #18181b; border-color: #a1a1aa; }
+.cb-tile.open { outline: 2px dashed #f59e0b; outline-offset: -5px; }
+.cb-tile.secret { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(34, 197, 94, 0.6); }
+.cb-tile i { position: absolute; bottom: 1px; font-size: 0.5rem; font-style: normal; color: #f59e0b; }
+.cb-tile.clickable { cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 0 0 2px var(--primary); }
+.cb-tile.clickable:active { transform: translateY(2px); }
+.cb-tile.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px #fde047; }
+.cb-tile.hit { animation: cb-hit 0.8s 2; }
+.cb-tile.miss { animation: cb-miss 0.4s 3; }
+@keyframes cb-hit { 50% { box-shadow: 0 0 0 4px #22c55e; } }
+@keyframes cb-miss { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.cb-hint { text-align: center; font-weight: 700; color: #fde68a; }
+.cb-me { margin-top: auto; }
+.cb-drawn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.cb-numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cb-num { font: inherit; font-size: 1.4rem; font-weight: 800; padding: 12px 0; border-radius: 10px; cursor: pointer; border: 2px solid #71717a; }
+.cb-num.black { background: #18181b; color: #fafafa; }
+.cb-num.white { background: #fafafa; color: #18181b; }
