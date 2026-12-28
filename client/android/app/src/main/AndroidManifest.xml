@@ -19,6 +19,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Begent 계정(SSO) 로그인 후 시스템 브라우저에서 앱으로 돌아오는 주소 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.boardgameparty.app" android:path="/oauth/callback" />
+            </intent-filter>
         </activity>
 
         <provider

@@ -400,3 +400,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 /* 잠시 이탈 */
 .away-banner { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; background: #1e3a5f; color: #dbeafe; padding: 6px 10px; font-size: 0.9rem; }
 .opp.away { opacity: 0.55; }
+
+/* Begent 계정(SSO) 로그인 */
+.sso-login { text-align: center; }
+.sso-btn { width: 100%; font-size: 1.05rem; padding: 14px; }

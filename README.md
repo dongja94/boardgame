@@ -6,7 +6,7 @@ PC·모바일 브라우저와 안드로이드 앱(Capacitor)을 지원합니다.
 ## 기능
 
 - **방 만들기 / 초대 링크**: 게임 선택 → 방 만들기 → `http://주소/room/방코드` 링크 공유 → 바로 입장
-- **회원 / 게스트**: 회원가입·로그인(전적 저장) 또는 이름만 입력하고 게스트로 참여
+- **회원 / 게스트**: Begent 계정(SSO, https://sso.begentgroup.com)으로 로그인(전적 저장) 또는 이름만 입력하고 게스트로 참여
 - **인원 제한**: 방장이 최대 인원 지정 (대기실에서 변경 가능). 게임 중 들어오면 관전자로 입장
 - **채팅 · 음성통화**: 같은 방 사람끼리 텍스트 채팅, WebRTC 음성통화 (음소거, 말하는 사람 표시)
 - **방장 기능**: 게임 옵션 설정, 시작·중단·다시하기, 참가자 내보내기. 방장이 나가면 자동 위임
@@ -118,7 +118,7 @@ node server/test/smoke.e2e.mjs http://localhost:3000   # 실행 중인 서버에
 - 서버: `ssh guest` → `/opt/boardgame` 에서 Docker 컨테이너 `boardgame` 로 실행 (`127.0.0.1:8096`)
 - nginx: `/etc/nginx/sites-available/board.begentgroup.com` (HTTPS + 웹소켓 프록시)
 - 인증서: Let's Encrypt (certbot webroot, 자동 갱신)
-- 비밀키: `/opt/boardgame/.env` 의 `JWT_SECRET` (서버에서 생성, 저장소에 없음)
+- 비밀키: `/opt/boardgame/.env` 의 `JWT_SECRET`, `SSO_CLIENT_SECRET`, `SSO_WEBHOOK_SECRET` (서버에만 있음, 저장소에 없음)
 - DB: Docker 볼륨 `boardgame_boardgame-data`
 
 코드 수정 후 다시 배포 (Git Bash):
@@ -133,6 +133,18 @@ ssh guest 'cd /opt/boardgame && tar xzf /tmp/bg.tgz && rm /tmp/bg.tgz && docker 
 
 > 재배포하면 서버가 재시작되어 진행 중인 방은 사라집니다 (회원·전적은 유지).
 
+## 로그인 (Begent 계정 SSO)
+
+로그인은 Begent 통합 로그인(OIDC, Authorization Code + PKCE)으로 합니다. 연동 계약은 SSO 서버의 [연동 가이드](https://sso.begentgroup.com/docs/integration)를 따릅니다. SSO 는 "누구인가(sub)"만 확인하고, 이 앱은 `users.sso_sub` 로 로컬 계정을 찾아 **기존과 같은 JWT** 를 발급합니다 (소켓 인증·전적은 그대로).
+
+- **웹**: `GET /auth/sso/start?return=…` → SSO → `GET /auth/sso/callback` → 1회용 티켓을 붙여 화면으로 돌아옴 → `POST /api/auth/sso/session` 으로 JWT
+- **안드로이드 앱**: 시스템 브라우저(Custom Tab)로 SSO → `com.boardgameparty.app:/oauth/callback` 으로 앱 복귀 → `POST /api/auth/sso/exchange` (서버가 client_secret 으로 코드 교환)
+- **처음 들어온 SSO 사용자**: "새로 시작"(닉네임 입력) 또는 "예전 보드게임 계정 연결"(예전 아이디·비밀번호 1회 확인, 10분에 10회 제한) → `POST /api/auth/sso/link`
+- **웹훅** `POST /auth/sso/webhook`: Begent 계정을 탈퇴하면(`user.deleted`) 이 앱의 계정·전적을 삭제하고 로그인 토큰도 즉시 무효
+- SSO 가 켜지면 로컬 회원가입은 막히고(410), 로컬 로그인은 아직 Begent 계정에 연결하지 않은 예전 계정(구버전 앱)만 허용합니다
+- `SSO_CLIENT_ID` 가 없으면(로컬 개발) 예전처럼 아이디/비밀번호 가입·로그인 화면을 씁니다
+- SSO 클라이언트 관리: `ssh guest 'docker exec sso node src/cli.js client get boardgame'`
+
 ## 배포 시 설정 (환경변수)
 
 | 변수 | 설명 |
@@ -141,6 +153,10 @@ ssh guest 'cd /opt/boardgame && tar xzf /tmp/bg.tgz && rm /tmp/bg.tgz && docker 
 | `JWT_SECRET` | **반드시 설정.** 로그인 토큰 서명 키 |
 | `DATA_DIR` | SQLite DB 저장 폴더 (기본 `server/data`) |
 | `CORS_ORIGIN` | API 허용 출처 (기본 `*`) |
+| `PUBLIC_URL` | 이 서비스의 공개 주소 (예: `https://board.begentgroup.com`). SSO 콜백 주소를 만듦 |
+| `SSO_ISSUER` | SSO 주소 (기본 `https://sso.begentgroup.com`) |
+| `SSO_CLIENT_ID` / `SSO_CLIENT_SECRET` / `SSO_WEBHOOK_SECRET` | SSO 에 등록한 앱 정보. 없으면 SSO 꺼짐 |
+| `SSO_APP_REDIRECTS` | 앱 콜백 주소 (기본 `com.boardgameparty.app:/oauth/callback`) |
 
 배포 시 참고:
 - 방·게임 상태는 서버 메모리에 있으므로 서버 재시작 시 진행 중인 방은 사라집니다 (회원 정보·전적은 DB에 남음). 서버는 1대로 운영하세요.

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/context.jsx';
 import AuthModal from './AuthModal.jsx';
+import { openExternal, startSsoLogin } from '../lib/sso.js';
+import { toast } from './Toast.jsx';
 
 export default function TopBar() {
-  const { user, guestName, setGuestName, logout } = useAuth();
+  const { user, guestName, setGuestName, logout, ssoEnabled, authConfig } = useAuth();
   const renameGuest = () => {
     const n = prompt('게임에서 사용할 이름', guestName);
     if (n && n.trim()) setGuestName(n);
@@ -19,6 +21,11 @@ export default function TopBar() {
         {user ? (
           <>
             <span className="who">👤 {user.nickname}</span>
+            {user.sso && authConfig?.accountUrl && (
+              <button className="btn ghost sm" onClick={() => openExternal(authConfig.accountUrl)} title="Begent 계정 관리">
+                ⚙️<span className="btn-label"> 계정</span>
+              </button>
+            )}
             <button className="btn ghost sm" onClick={logout}>
               로그아웃
             </button>
@@ -30,12 +37,20 @@ export default function TopBar() {
                 {guestName} ✎
               </button>
             )}
-            <button className="btn ghost sm" onClick={() => setAuth('login')}>
-              로그인
-            </button>
-            <button className="btn primary sm" onClick={() => setAuth('register')}>
-              회원가입
-            </button>
+            {ssoEnabled ? (
+              <button className="btn primary sm" onClick={() => startSsoLogin().catch((e) => toast(e.message, 'error'))}>
+                로그인 / 가입
+              </button>
+            ) : (
+              <>
+                <button className="btn ghost sm" onClick={() => setAuth('login')}>
+                  로그인
+                </button>
+                <button className="btn primary sm" onClick={() => setAuth('register')}>
+                  회원가입
+                </button>
+              </>
+            )}
           </>
         )}
       </div>

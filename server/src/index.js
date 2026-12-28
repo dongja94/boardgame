@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
-import { authRouter, userFromRequest } from './auth.js';
+import { authRouter, ssoWebRouter, userFromRequest } from './auth.js';
 import { gameList } from './games/index.js';
 import { setupSockets, createRoom, getRoomSummary, resolveRestIdentity } from './rooms.js';
 
@@ -15,6 +15,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', true); // 컨테이너 포트는 127.0.0.1 에만 열려 nginx 만 접근 → X-Forwarded-* 신뢰
+// Begent 계정(SSO) 브라우저 흐름과 웹훅 (웹훅은 원문 body 가 필요해서 JSON 파서보다 먼저)
+app.use('/auth/sso', ssoWebRouter);
 app.use(express.json({ limit: '100kb' }));
 
 // 안드로이드 앱(Capacitor) 등 다른 출처에서 API 호출 허용
@@ -50,7 +53,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
-  app.get(/^\/(?!api\/|socket\.io\/).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  app.get(/^\/(?!api\/|socket\.io\/|auth\/sso\/).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 }
 
 const server = http.createServer(app);

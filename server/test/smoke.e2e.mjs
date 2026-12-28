@@ -19,19 +19,33 @@ const connect = (auth) =>
 const ack = (s, ev, p) => new Promise((res) => s.emit(ev, p, res));
 const next = (s, ev) => new Promise((res) => s.once(ev, res));
 
-// 1) 회원가입 / 로그인
+// 1) 회원가입 / 로그인 (Begent 계정(SSO)이 켜진 서버는 로컬 가입이 막혀 있으므로 게스트 방장으로 진행)
 const uname = `tester${Date.now() % 100000}`;
 const reg = await post('/api/auth/register', { username: uname, password: 'secret12', nickname: '호스트' });
-assert.ok(reg.token, 'register');
-const login = await post('/api/auth/login', { username: uname, password: 'secret12' });
-assert.ok(login.token, 'login');
+const ssoMode = reg.status === 410;
+let hostAuth;
+let roomBody;
+if (ssoMode) {
+  console.log('ℹ SSO 모드: 로컬 가입 차단 확인, 게스트 방장으로 진행');
+  const cfg = await fetch(BASE + '/api/auth/config').then((r) => r.json());
+  assert.equal(cfg.sso, true);
+  hostAuth = { guestName: '호스트', clientId: 'host-client-0001' };
+  roomBody = { guestName: '호스트', clientId: 'host-client-0001' };
+} else {
+  assert.ok(reg.token, 'register');
+  const login = await post('/api/auth/login', { username: uname, password: 'secret12' });
+  assert.ok(login.token, 'login');
+  hostAuth = { token: login.token };
+  roomBody = {};
+  var hostToken = login.token;
+}
 const bad = await post('/api/auth/login', { username: uname, password: 'nope' });
 assert.equal(bad.status, 401);
 
-// 2) 방 만들기 (회원) → 게스트가 코드로 입장
-const { roomId } = await post('/api/rooms', { gameId: 'memory', maxPlayers: 2, options: { pairs: 8 } }, login.token);
+// 2) 방 만들기 → 게스트가 코드로 입장
+const { roomId } = await post('/api/rooms', { gameId: 'memory', maxPlayers: 2, options: { pairs: 8 }, ...roomBody }, hostToken);
 assert.match(roomId, /^[A-Z0-9]{6}$/);
-const host = await connect({ token: login.token });
+const host = await connect(hostAuth);
 const guest = await connect({ guestName: '게스트', clientId: 'guest-client-0001' });
 const j1 = await ack(host, 'room:join', { roomId });
 assert.ok(j1.ok, JSON.stringify(j1));
