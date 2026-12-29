@@ -113,23 +113,17 @@ node server/test/smoke.e2e.mjs http://localhost:3000   # 실행 중인 서버에
 - 앱 안의 초대 링크는 `VITE_PUBLIC_URL`(없으면 `VITE_SERVER_URL`) 주소로 만들어져, 받은 사람은 브라우저로 바로 들어올 수 있습니다.
 - 로컬 http 서버 접속을 위해 cleartext 를 허용해 두었습니다. 배포 서버가 HTTPS 면 `capacitor.config.json` 의 `cleartext` 를 지워도 됩니다.
 
-## 운영 서버 (https://board.begentgroup.com)
+## Docker 로 배포
 
-- 서버: `ssh guest` → `/opt/boardgame` 에서 Docker 컨테이너 `boardgame` 로 실행 (`127.0.0.1:8096`)
-- nginx: `/etc/nginx/sites-available/board.begentgroup.com` (HTTPS + 웹소켓 프록시)
-- 인증서: Let's Encrypt (certbot webroot, 자동 갱신)
-- 비밀키: `/opt/boardgame/.env` 의 `JWT_SECRET`, `SSO_CLIENT_SECRET`, `SSO_WEBHOOK_SECRET` (서버에만 있음, 저장소에 없음)
-- DB: Docker 볼륨 `boardgame_boardgame-data`
-
-코드 수정 후 다시 배포 (Git Bash):
+서버 폴더에 `.env` 를 만들고(아래 [환경변수](#배포-시-설정-환경변수) 참고) 실행합니다. `.env` 는 저장소에 넣지 않습니다.
 
 ```bash
-tar czf /tmp/bg.tgz --exclude=node_modules --exclude=client/dist --exclude=client/android --exclude=server/data --exclude=.env .
-scp /tmp/bg.tgz guest:/tmp/bg.tgz
-ssh guest 'cd /opt/boardgame && tar xzf /tmp/bg.tgz && rm /tmp/bg.tgz && docker compose up -d --build'
+docker compose up -d --build     # 127.0.0.1:8096 → 컨테이너 3000 (HOST_PORT 로 변경)
+docker logs -f boardgame
 ```
 
-로그 보기: `ssh guest 'docker logs -f boardgame'`
+- 앞단에 HTTPS 리버스 프록시(nginx 등)를 두고 웹소켓 업그레이드를 넘겨 주세요 (음성통화는 HTTPS 필요).
+- 회원·전적 DB 는 Docker 볼륨 `boardgame-data` 에 저장됩니다.
 
 > 재배포하면 서버가 재시작되어 진행 중인 방은 사라집니다 (회원·전적은 유지).
 
@@ -143,7 +137,6 @@ ssh guest 'cd /opt/boardgame && tar xzf /tmp/bg.tgz && rm /tmp/bg.tgz && docker 
 - **웹훅** `POST /auth/sso/webhook`: Begent 계정을 탈퇴하면(`user.deleted`) 이 앱의 계정·전적을 삭제하고 로그인 토큰도 즉시 무효
 - SSO 가 켜지면 로컬 회원가입은 막히고(410), 로컬 로그인은 아직 Begent 계정에 연결하지 않은 예전 계정(구버전 앱)만 허용합니다
 - `SSO_CLIENT_ID` 가 없으면(로컬 개발) 예전처럼 아이디/비밀번호 가입·로그인 화면을 씁니다
-- SSO 클라이언트 관리: `ssh guest 'docker exec sso node src/cli.js client get boardgame'`
 
 ## 배포 시 설정 (환경변수)
 
@@ -185,3 +178,7 @@ client/android    안드로이드 앱 (Capacitor)
 2. `server/src/games/index.js` 의 목록에 추가
 3. `client/src/games/새게임Board.jsx` (스타일은 같은 폴더의 `새게임.css`) 작성 후 `GameView.jsx` 의 `BOARDS` 에 등록
 4. 안드로이드 앱은 화면을 APK 에 담으므로, 새 게임은 앱을 다시 빌드·배포해야 앱에 나타납니다 (이전 버전 앱은 모르는 게임을 목록에서 숨김)
+
+## 라이선스
+
+[MIT](LICENSE) © dongja94
